@@ -3,6 +3,7 @@
   import PageHeader from '$lib/components/elements/PageHeader.svelte';
   import { richTextResolver } from '@storyblok/richtext';
   import Gallery from '$lib/components/Gallery.svelte';
+  import VideoModal from '$lib/components/VideoModal.svelte';
   import { sbImg } from '$lib/storyblok';
   import ContactCTA from '$lib/components/elements/ContactCTA.svelte';
 
@@ -106,6 +107,12 @@
           >
             {@html resolver.render(data.articolo.content.descrizione)}
           </div>
+        </div>
+      {/if}
+
+      {#if data.articolo.content.video?.filename}
+        <div class="mb-8">
+          <VideoModal url={data.articolo.content.video.filename} />
         </div>
       {/if}
 
