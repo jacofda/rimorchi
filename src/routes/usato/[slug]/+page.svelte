@@ -5,54 +5,120 @@
   import Gallery from '$lib/components/Gallery.svelte';
   import { sbImg } from '$lib/storyblok';
   import ContactCTA from '$lib/components/elements/ContactCTA.svelte';
+  import {
+    ORGANIZATION,
+    SITE_NAME,
+    absoluteUrl,
+    breadcrumbJsonLd,
+    formatEuro,
+    jsonLd,
+    parsePrezzo,
+    richTextToPlain,
+    truncate,
+  } from '$lib/seo';
 
   export let data: PageData;
 
   const resolver = richTextResolver();
 
-  const MIN_DESC = 120;
-  const base = data.usato.content.sottotitolo
-    ? `${data.usato.content.titolo} - ${data.usato.content.sottotitolo}`
-    : data.usato.content.titolo;
-  const fallback = ' | Scopri dettagli, immagini e informazioni complete sul nostro sito Caravan.';
-  const seoDescription = base.length >= MIN_DESC ? base : (base + fallback).slice(0, 160);
+  // Gli usati non attivi rispondono 404 (vedi +page.ts): qui l'annuncio è sempre disponibile.
+  $: c = data.usato.content;
+  $: prezzo = parsePrezzo(c.prezzo);
+  $: canonical = absoluteUrl(`/usato/${data.usato.slug}`);
+  $: cover = c.immagine?.filename;
+  $: coverAlt = c.immagine?.alt || c.titolo;
+
+  // Titolo pagina (~60 caratteri): nome + anno, poi il brand.
+  $: nome = c.anno ? `${c.titolo} (${c.anno})` : c.titolo;
+  $: seoTitle = `${nome} – Usato in vendita`;
+
+  // Description (~155 caratteri) dal sottotitolo + testo dell'annuncio.
+  $: plainDescription = richTextToPlain(c.descrizione);
+  $: seoDescription = truncate(
+    [c.sottotitolo, plainDescription]
+      .filter(Boolean)
+      .join('. ')
+      .replace(/\.\s*\./g, '.')
+  );
+
+  $: images = [cover, ...(c.galleria ?? []).map((img) => img.filename)].filter(Boolean) as string[];
 
   $: specs = [
-    { label: 'Marca', value: data.usato.content.marca },
-    { label: 'Anno', value: data.usato.content.anno },
+    { label: 'Marca', value: c.marca },
+    { label: 'Anno', value: c.anno },
+    { label: 'Prezzo', value: prezzo ? formatEuro(prezzo) : null },
   ].filter((s) => s.value);
+
+  $: structuredData = [
+    breadcrumbJsonLd([
+      { name: 'Home', path: '/' },
+      { name: 'Usato', path: '/usato' },
+      { name: c.titolo, path: `/usato/${data.usato.slug}` },
+    ]),
+    // Product + Offer solo con un prezzo: senza, Google segnala l'elemento come non valido.
+    ...(prezzo
+      ? [
+          {
+            '@context': 'https://schema.org',
+            '@type': 'Product',
+            name: nome,
+            description: truncate(plainDescription || c.sottotitolo || c.titolo, 5000),
+            image: images,
+            url: canonical,
+            ...(c.marca ? { brand: { '@type': 'Brand', name: c.marca } } : {}),
+            ...(c.anno ? { productionDate: String(c.anno) } : {}),
+            offers: {
+              '@type': 'Offer',
+              url: canonical,
+              price: prezzo,
+              priceCurrency: 'EUR',
+              itemCondition: 'https://schema.org/UsedCondition',
+              availability: 'https://schema.org/InStock',
+              seller: ORGANIZATION,
+            },
+          },
+        ]
+      : []),
+  ];
 </script>
 
 <svelte:head>
-  <title>{data.usato.content.titolo}</title>
+  <title>{seoTitle} | {SITE_NAME}</title>
   <meta name="description" content={seoDescription} />
-  <meta name="keywords" content="usato, rimorchi, trasporti, {data.usato.content.titolo}" />
+  <meta name="keywords" content="usato, rimorchi, trasporti, {c.titolo}" />
+  <link rel="canonical" href={canonical} />
 
-  <!-- Open Graph (Facebook) -->
-  <meta property="og:type" content="article" />
-  <meta property="og:title" content={data.usato.content.titolo} />
+  <!-- Open Graph (Facebook, WhatsApp, LinkedIn) -->
+  <meta property="og:type" content="product" />
+  <meta property="og:site_name" content={SITE_NAME} />
+  <meta property="og:locale" content="it_IT" />
+  <meta property="og:url" content={canonical} />
+  <meta property="og:title" content={seoTitle} />
   <meta property="og:description" content={seoDescription} />
-  {#if data.usato.content.immagine?.filename}
-    <meta property="og:image" content={sbImg(data.usato.content.immagine.filename, 1200, 630)} />
+  {#if cover}
+    <!-- JPEG: alcune app (es. WhatsApp) non mostrano le anteprime WebP. -->
+    <meta property="og:image" content={sbImg(cover, 1200, 630, 'jpeg')} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta
-      property="og:image:alt"
-      content={data.usato.content.immagine.alt || data.usato.content.titolo}
-    />
+    <meta property="og:image:alt" content={coverAlt} />
+  {/if}
+  {#if prezzo}
+    <meta property="product:price:amount" content={String(prezzo)} />
+    <meta property="product:price:currency" content="EUR" />
+    <meta property="product:availability" content="in stock" />
+    <meta property="product:condition" content="used" />
   {/if}
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content={data.usato.content.titolo} />
+  <meta name="twitter:title" content={seoTitle} />
   <meta name="twitter:description" content={seoDescription} />
-  {#if data.usato.content.immagine?.filename}
-    <meta name="twitter:image" content={sbImg(data.usato.content.immagine.filename, 1200, 630)} />
-    <meta
-      name="twitter:image:alt"
-      content={data.usato.content.immagine.alt || data.usato.content.titolo}
-    />
+  {#if cover}
+    <meta name="twitter:image" content={sbImg(cover, 1200, 630, 'jpeg')} />
+    <meta name="twitter:image:alt" content={coverAlt} />
   {/if}
+
+  {@html jsonLd(structuredData)}
 </svelte:head>
 
 <PageHeader
@@ -67,11 +133,20 @@
 <div class="container mx-auto px-4 pt-8 pb-16 lg:pt-16">
   <div class="grid grid-cols-12 lg:gap-8">
     <main class="col-span-12 min-w-0 overflow-hidden lg:col-span-9">
-      {#if data.usato.content.immagine?.filename}
+      {#if cover}
         <div class="overflow-hidden rounded-xl">
           <img
-            src={sbImg(data.usato.content.immagine.filename, 900, 450)}
-            alt={data.usato.content.immagine.alt || data.usato.content.titolo}
+            src={sbImg(cover, 900, 450)}
+            srcset="{sbImg(cover, 600, 300)} 600w, {sbImg(cover, 900, 450)} 900w, {sbImg(
+              cover,
+              1350,
+              675
+            )} 1350w"
+            sizes="(min-width: 1024px) 70vw, 100vw"
+            width="900"
+            height="450"
+            fetchpriority="high"
+            alt={coverAlt}
             class="aspect-2/1 h-auto w-full object-cover"
           />
         </div>
@@ -142,6 +217,10 @@
                 {#if story.content.immagine?.filename}
                   <img
                     src={sbImg(story.content.immagine.filename, 120, 80)}
+                    width="120"
+                    height="80"
+                    loading="lazy"
+                    decoding="async"
                     alt={story.content.immagine.alt || story.content.titolo}
                     class="h-16 w-20 shrink-0 rounded object-cover"
                   />

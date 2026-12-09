@@ -16,6 +16,7 @@
     name="keywords"
     content="rimorchi, rimorchi su misura, valsugana, giacomella, trasporti, accessori"
   />
+  <link rel="canonical" href="https://rimorchi.vsomg.it/" />
 </svelte:head>
 
 <!-- Hero Section -->

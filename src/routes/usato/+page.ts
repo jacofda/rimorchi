@@ -3,6 +3,7 @@ import type { PageLoad } from './$types';
 export interface UsatoContent {
   _uid: string;
   anno: string;
+  prezzo?: string | number; // campo "number" di Storyblok: arriva come stringa
   marca: string;
   attivo: boolean;
   titolo: string;
@@ -40,6 +41,8 @@ export const load: PageLoad = async ({ parent }) => {
   const [response, articoliResponse, accessoriResponse] = await Promise.all([
     storyblokAPI.get('cdn/stories', {
       version: 'draft',
+      starts_with: 'usato/',
+      sort_by: 'published_at:desc',
       per_page: 40,
       filter_query: {
         component: {

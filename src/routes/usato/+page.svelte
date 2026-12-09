@@ -3,17 +3,64 @@
   import PageHeader from '$lib/components/elements/PageHeader.svelte';
   import UsatoCard from '$lib/components/elements/UsatoCard.svelte';
   import LatestWidget from '$lib/components/elements/LatestWidget.svelte';
+  import { sbImg } from '$lib/storyblok';
+  import { SITE_NAME, absoluteUrl, breadcrumbJsonLd, jsonLd } from '$lib/seo';
 
   export let data: PageData;
+
+  const title = `Rimorchi usati in vendita in Valsugana | ${SITE_NAME}`;
+  const description =
+    'Scopri i nostri rimorchi usati in vendita: occasioni selezionate e controllate dalle Officine Meccaniche Giacomella in Valsugana (Trentino), con foto e caratteristiche.';
+  const canonical = absoluteUrl('/usato');
+
+  $: ogImage = data.stories.find((s) => s.content.immagine?.filename)?.content.immagine.filename;
+
+  $: structuredData = [
+    breadcrumbJsonLd([
+      { name: 'Home', path: '/' },
+      { name: 'Usato', path: '/usato' },
+    ]),
+    ...(data.stories.length > 0
+      ? [
+          {
+            '@context': 'https://schema.org',
+            '@type': 'ItemList',
+            name: 'Rimorchi usati in vendita',
+            itemListElement: data.stories.map((story, i) => ({
+              '@type': 'ListItem',
+              position: i + 1,
+              url: absoluteUrl(`/usato/${story.slug}`),
+              name: story.content.titolo,
+            })),
+          },
+        ]
+      : []),
+  ];
 </script>
 
 <svelte:head>
-  <title>Rimorchi usati in vendita | Officine Meccaniche Giacomella</title>
+  <title>{title}</title>
+  <meta name="description" content={description} />
   <meta
-    name="description"
-    content="Scopri i nostri rimorchi usati in vendita: occasioni selezionate e controllate dalle Officine Meccaniche Giacomella in Valsugana."
+    name="keywords"
+    content="rimorchi usati, usato, occasioni, giacomella, valsugana, vendita"
   />
-  <meta name="keywords" content="rimorchi usati, usato, occasioni, giacomella, valsugana, vendita" />
+  <link rel="canonical" href={canonical} />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content={SITE_NAME} />
+  <meta property="og:locale" content="it_IT" />
+  <meta property="og:url" content={canonical} />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  {#if ogImage}
+    <meta property="og:image" content={sbImg(ogImage, 1200, 630, 'jpeg')} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+  {/if}
+  <meta name="twitter:card" content="summary_large_image" />
+
+  {@html jsonLd(structuredData)}
 </svelte:head>
 
 <PageHeader
@@ -27,8 +74,12 @@
     <main class="col-span-12 min-w-0 lg:col-span-9">
       {#if data.stories.length === 0}
         <!-- Empty state -->
-        <div class="flex flex-col items-center justify-center rounded-2xl bg-gray-50 px-6 py-20 text-center">
-          <div class="mb-6 flex size-24 items-center justify-center rounded-full bg-gray-100 text-gray-400">
+        <div
+          class="flex flex-col items-center justify-center rounded-2xl bg-gray-50 px-6 py-20 text-center"
+        >
+          <div
+            class="mb-6 flex size-24 items-center justify-center rounded-full bg-gray-100 text-gray-400"
+          >
             <svg
               xmlns="http://www.w3.org/2000/svg"
               viewBox="0 0 640 640"
@@ -40,7 +91,7 @@
               />
             </svg>
           </div>
-          <h3 class="mb-2 text-2xl font-bold text-gray-900">Nessun usato disponibile al momento</h3>
+          <h2 class="mb-2 text-2xl font-bold text-gray-900">Nessun usato disponibile al momento</h2>
           <p class="max-w-md text-gray-500">
             Al momento non abbiamo rimorchi usati in disponibilità. Torna a trovarci presto o
             contattaci per conoscere le prossime occasioni.
@@ -49,15 +100,15 @@
       {:else}
         <!-- Usato Grid -->
         <div class="grid grid-cols-1 gap-8 sm:grid-cols-2">
-          {#each data.stories as story}
-            <UsatoCard {story} />
+          {#each data.stories as story, i}
+            <UsatoCard {story} eager={i < 2} />
           {/each}
         </div>
       {/if}
     </main>
 
     <aside
-      class="col-span-12 mt-10 flex flex-col gap-6 lg:mt-0 lg:sticky lg:top-32 lg:col-span-3 lg:self-start"
+      class="col-span-12 mt-10 flex flex-col gap-6 lg:sticky lg:top-32 lg:col-span-3 lg:mt-0 lg:self-start"
     >
       <LatestWidget title="Ultimi Articoli" stories={data.latestArticoli} basePath="/articoli" />
       <LatestWidget title="Ultimi Accessori" stories={data.latestAccessori} showDate={false} />

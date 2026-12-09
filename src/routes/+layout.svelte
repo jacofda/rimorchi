@@ -34,15 +34,9 @@
   };
 </script>
 
+<!-- Title e description sono definiti da ogni pagina: qui duplicherebbero quelli della pagina. -->
 <svelte:head>
   <link rel="icon" href={favicon} />
-  <title>Rimorchi su misura in Valsugana | Rimorchi OMG</title>
-  <meta
-    name="description"
-    content="Benvenuto su Rimorchi, il sito dedicato ai rimorchi, articoli e informazioni utili."
-  />
-  <meta name="keywords" content="rimorchi, articoli, chi siamo, contatti, trasporti" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
 </svelte:head>
 
 <!-- Sticky Navbar with gradient -->
@@ -121,7 +115,7 @@
               onclick={closeMenu}
               aria-current={isActive(link.href) ? 'page' : undefined}
               class={`rounded-lg px-4 py-3 font-semibold transition-all hover:bg-white/20 ${
-                isActive(link.href) ? 'bg-white/20 text-tertiary' : ''
+                isActive(link.href) ? 'text-tertiary bg-white/20' : ''
               }`}
             >
               {link.name}

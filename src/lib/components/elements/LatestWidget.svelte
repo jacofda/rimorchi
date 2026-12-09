@@ -22,6 +22,10 @@
           {#if story.content.immagine?.filename}
             <img
               src={sbImg(story.content.immagine.filename, 120, 80)}
+              width="120"
+              height="80"
+              loading="lazy"
+              decoding="async"
               alt={story.content.immagine.alt || story.content.titolo}
               class="h-16 w-20 shrink-0 rounded object-cover"
             />
